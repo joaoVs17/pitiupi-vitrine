@@ -8,6 +8,7 @@ import pitiupi.api.plugin.PluginWorkspace;
 import pitiupi.control.ConnectionManager;
 import pitiupi.models.Plugin;
 import pitiupi.models.Messages.Message;
+import pitiupi.presentation.shell.LocalNetworkInfo;
 import pitiupi.vitrine.GUI.VitrinePanel;
 import pitiupi.vitrine.net.PerguntaVitrineMessage;
 import pitiupi.vitrine.net.VitrineFechadaMessage;
@@ -27,8 +28,21 @@ public class VitrinePlugin extends Plugin {
   @Override
   public void receiveMessage(Message message) {
     SwingUtilities.invokeLater(() -> {
-      if (message instanceof VitrineMessage aviso) {
-        // panel.mostrar(aviso);
+      if (message instanceof VitrineMessage vitrine) {
+        if (vitrine.getDonoIp().equals(LocalNetworkInfo.bestLocalIpv4()))
+          return;
+        panel.getItensGerais().substituirItensDoDono(vitrine.getDonoIp(), vitrine.getItens());
+      }
+      if (message instanceof VitrineFechadaMessage fechada) {
+        if (fechada.getDonoIp().equals(LocalNetworkInfo.bestLocalIpv4()))
+          return;
+        panel.getItensGerais().removerItensDoDono(fechada.getDonoIp());
+      }
+      if (message instanceof PerguntaVitrineMessage pergunta) {
+        if (pergunta.getQuemPerguntouIp().equals(LocalNetworkInfo.bestLocalIpv4()))
+          return;
+        if (!panel.getMeusItens().isEmpty())
+          panel.enviarVitrine();
       }
     });
   }
@@ -64,7 +78,7 @@ public class VitrinePlugin extends Plugin {
 
   @Override
   public String getDescription() {
-    return "É uma vitrine. Olha o q tem dentro";
+    return "É uma vitrine, véi. Olha o q tem dentro e sla, vai e faz alguma coisa. Tem uns botão tb, ent clica neles";
   }
 
   @Override

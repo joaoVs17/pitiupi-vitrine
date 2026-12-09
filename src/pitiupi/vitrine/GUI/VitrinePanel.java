@@ -138,7 +138,7 @@ public class VitrinePanel extends JPanel {
         SendTarget.broadcastAll(), TransportMode.MULTICAST_UDP);
   }
 
-  private void enviarVitrine() {
+  public void enviarVitrine() {
     Message mensagem;
     if (meusItens.isEmpty()) {
       mensagem = new VitrineFechadaMessage(LocalNetworkInfo.bestLocalIpv4());
