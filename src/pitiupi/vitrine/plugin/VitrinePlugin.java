@@ -1,5 +1,8 @@
 package pitiupi.vitrine.plugin;
 
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.ObjectInputStream;
 import java.util.List;
 
 import javax.swing.SwingUtilities;
@@ -8,8 +11,11 @@ import pitiupi.api.plugin.PluginWorkspace;
 import pitiupi.control.ConnectionManager;
 import pitiupi.models.Plugin;
 import pitiupi.models.Messages.Message;
+import pitiupi.net.tcp.TcpConnection;
 import pitiupi.presentation.shell.LocalNetworkInfo;
 import pitiupi.vitrine.GUI.VitrinePanel;
+import pitiupi.vitrine.net.PedacoArquivoMessage;
+import pitiupi.vitrine.net.PedidoArquivoMessage;
 import pitiupi.vitrine.net.PerguntaVitrineMessage;
 import pitiupi.vitrine.net.VitrineFechadaMessage;
 import pitiupi.vitrine.net.VitrineMessage;
@@ -45,6 +51,24 @@ public class VitrinePlugin extends Plugin {
           panel.enviarVitrine();
       }
     });
+  }
+
+  @Override
+  public boolean receiveBytes(TcpConnection connection, byte[] bytes) {
+    try (ObjectInputStream entrada = new ObjectInputStream(new ByteArrayInputStream(bytes))) {
+      Object obj = entrada.readObject();
+      if (obj instanceof PedidoArquivoMessage pedido) {
+        panel.enviarArquivo();        
+      }
+      if (obj instanceof PedacoArquivoMessage pedaco) {
+        panel.receberPedaco();
+      }
+      return true;
+
+    } catch (Exception e) {
+      return false;
+    }
+    // return super.receiveBytes(connection, bytes);
   }
 
   @Override

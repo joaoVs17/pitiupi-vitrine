@@ -205,7 +205,17 @@ public class VitrinePanel extends JPanel {
     }
   }
 
+  
   private String formatarTamanho(long tamanho) {
     return String.format("%.1f KB", tamanho / 1024.0);
+  }
+
+  //Não sei se devia estar aqui, mas tá mais fácil assim
+  public void enviarArquivo() {
+
+  }
+
+  public void receberPedaco() {
+
   }
 }
