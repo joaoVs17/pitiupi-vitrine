@@ -7,8 +7,10 @@ import pitiupi.application.messaging.TransportMode;
 import pitiupi.plugins.remote.Sha256;
 import pitiupi.presentation.shell.LocalNetworkInfo;
 import pitiupi.models.Messages.Message;
+import pitiupi.net.tcp.TcpAttemptListener;
 import pitiupi.vitrine.model.ItemVitrine;
 import pitiupi.vitrine.net.VitrineFechadaMessage;
+import pitiupi.vitrine.net.PedidoArquivoMessage;
 import pitiupi.vitrine.net.PerguntaVitrineMessage;
 import pitiupi.vitrine.net.VitrineMessage;
 
@@ -17,6 +19,7 @@ import javax.swing.filechooser.FileNameExtensionFilter;
 import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -24,6 +27,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class VitrinePanel extends JPanel {
 
@@ -35,6 +39,7 @@ public class VitrinePanel extends JPanel {
   private final MyItemListModel meusItens = new MyItemListModel(this::onClickExcluir);
   private final GeneralItemListModel itensGerais = new GeneralItemListModel(this::onClickBaixar);
   private final Map<String, Path> arquivos = new HashMap<>();
+  private final Map<String, Path> downloading = new ConcurrentHashMap<>();
 
   public VitrinePanel(ConnectionManager connectionManager) {
     super(new BorderLayout());
@@ -167,6 +172,35 @@ public class VitrinePanel extends JPanel {
   }
 
   private void onClickBaixar(ItemVitrine item) {
+    JFileChooser seletor = new JFileChooser();
+    seletor.setSelectedFile(new File(item.nome));
+    if (seletor.showSaveDialog(this) != JFileChooser.APPROVE_OPTION)
+      return;
+    downloading.put(item.itemId, seletor.getSelectedFile().toPath());
+    connectionManager.connectPluginTcpAsync(item.donoIp, "pitiupi.vitrine", "pitiupi.vitrine", 
+      new TcpAttemptListener() {
+        public void onConnecting(String arg0) {
+          //Um dia...
+        };
+        public void onSuccess(pitiupi.net.tcp.TcpConnection arg0) {
+          try {
+            arg0.send(new PedidoArquivoMessage(item.itemId).toByteArray());
+          } catch(Exception e) {
+            downloading.remove(item.itemId);
+            msg("Houve um erro baixando o arquivo -> " + item.nome + ": " + e.getMessage());
+          }
+        };
+        public void onFailure(String arg0) {
+          downloading.remove(item.itemId);
+          msg("Não foi possível baixar o arquivo -> " + item.nome + ": " + arg0);
+        };
+
+      }
+    );
+  }
+
+  private void msg(String str) {
+    JOptionPane.showMessageDialog(this, str);
   }
 
   private class ItemVitrineRenderer extends JPanel implements ListCellRenderer<ItemVitrine> {
@@ -205,12 +239,11 @@ public class VitrinePanel extends JPanel {
     }
   }
 
-  
   private String formatarTamanho(long tamanho) {
     return String.format("%.1f KB", tamanho / 1024.0);
   }
 
-  //Não sei se devia estar aqui, mas tá mais fácil assim
+  // Não sei se devia estar aqui, mas tá mais fácil assim
   public void enviarArquivo() {
 
   }
