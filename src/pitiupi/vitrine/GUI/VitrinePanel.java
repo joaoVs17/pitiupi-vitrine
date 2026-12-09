@@ -1,10 +1,20 @@
 package pitiupi.vitrine.GUI;
 
 import pitiupi.control.ConnectionManager;
+import pitiupi.plugins.remote.Sha256;
+import pitiupi.presentation.shell.LocalNetworkInfo;
 import pitiupi.vitrine.model.ItemVitrine;
 
 import javax.swing.*;
+import javax.swing.filechooser.FileNameExtensionFilter;
 import java.awt.*;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.Map;
 
 public class VitrinePanel extends JPanel {
 
@@ -14,6 +24,7 @@ public class VitrinePanel extends JPanel {
   private final JButton botaoAcao = new JButton();
   private final MyItemListModel meusItens = new MyItemListModel(this::onClickExcluir);
   private final GeneralItemListModel itensGerais = new GeneralItemListModel(this::onClickBaixar);
+  private final Map<String, Path> arquivos = new HashMap<>();
 
   public VitrinePanel(ConnectionManager connectionManager) {
     super(new BorderLayout());
@@ -35,10 +46,23 @@ public class VitrinePanel extends JPanel {
     return itensGerais;
   }
 
+  public Path getCaminho(String itemId) {
+    return arquivos.get(itemId);
+  }
+
   private void configurarLista() {
     lista.setCellRenderer(new ItemVitrineRenderer());
     lista.setFixedCellHeight(55);
     lista.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+    lista.addMouseListener(new MouseAdapter() {
+      @Override
+      public void mousePressed(MouseEvent e) {
+        int indice = lista.locationToIndex(e.getPoint());
+        if (indice < 0 || !lista.getCellBounds(indice, indice).contains(e.getPoint())) {
+          lista.clearSelection();
+        }
+      }
+    });
   }
 
   private void configurarPainel() {
@@ -73,6 +97,28 @@ public class VitrinePanel extends JPanel {
   }
 
   private void onClickUpload() {
+    JFileChooser seletor = new JFileChooser();
+    seletor.setFileFilter(new FileNameExtensionFilter("PDF", "pdf"));
+    seletor.setAcceptAllFileFilterUsed(false);
+    if (seletor.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) {
+      return;
+    }
+
+    Path caminho = seletor.getSelectedFile().toPath();
+    try {
+      ItemVitrine item = new ItemVitrine();
+      item.itemId = Sha256.of(caminho);
+      item.nome = caminho.getFileName().toString();
+      item.tamanho = Files.size(caminho);
+      item.donoNome = connectionManager.getUserName();
+      item.donoIp = LocalNetworkInfo.bestLocalIpv4();
+
+      arquivos.put(item.itemId, caminho);
+      meusItens.adicionarOuAtualizar(item);
+      mostrar(meusItens);
+    } catch (IOException e) {
+      JOptionPane.showMessageDialog(this, "Não foi possível adicionar o arquivo: " + e.getMessage());
+    }
   }
 
   private void onClickAcao() {
@@ -83,6 +129,7 @@ public class VitrinePanel extends JPanel {
   }
 
   private void onClickExcluir(ItemVitrine item) {
+    arquivos.remove(item.itemId);
   }
 
   private void onClickBaixar(ItemVitrine item) {
@@ -113,17 +160,12 @@ public class VitrinePanel extends JPanel {
           ? formatarTamanho(item.tamanho) + " · " + item.donoNome
           : formatarTamanho(item.tamanho));
 
-      setBackground(isSelected
-          ? list.getSelectionBackground()
-          : list.getBackground());
+      Color fundo = isSelected ? list.getSelectionBackground() : list.getBackground();
+      Color texto = isSelected ? list.getSelectionForeground() : list.getForeground();
 
-      nome.setForeground(isSelected
-          ? list.getSelectionForeground()
-          : list.getForeground());
-
-      detalhes.setForeground(isSelected
-          ? list.getSelectionForeground()
-          : list.getForeground());
+      setBackground(new Color(fundo.getRGB()));
+      nome.setForeground(new Color(texto.getRGB()));
+      detalhes.setForeground(new Color(texto.getRGB()));
 
       return this;
     }
