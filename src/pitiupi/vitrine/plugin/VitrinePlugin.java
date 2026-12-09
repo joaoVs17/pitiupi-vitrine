@@ -1,0 +1,74 @@
+package pitiupi.vitrine.plugin;
+
+import java.util.List;
+
+import javax.swing.SwingUtilities;
+
+import pitiupi.api.plugin.PluginWorkspace;
+import pitiupi.control.ConnectionManager;
+import pitiupi.models.Plugin;
+import pitiupi.models.Messages.Message;
+import pitiupi.vitrine.GUI.VitrinePanel;
+import pitiupi.vitrine.net.PerguntaVitrineMessage;
+import pitiupi.vitrine.net.VitrineFechadaMessage;
+import pitiupi.vitrine.net.VitrineMessage;
+
+public class VitrinePlugin extends Plugin {
+
+  private PluginWorkspace workspace;
+
+  private VitrinePanel panel;
+
+  @Override
+  public List<Class<? extends Message>> getMessages() {
+    return List.of(VitrineMessage.class, PerguntaVitrineMessage.class, VitrineFechadaMessage.class);
+  }
+
+  @Override
+  public void receiveMessage(Message message) {
+    SwingUtilities.invokeLater(() -> {
+      if (message instanceof VitrineMessage aviso) {
+        // panel.mostrar(aviso);
+      }
+    });
+  }
+
+  @Override
+  public void createPlugin(ConnectionManager arg0, PluginWorkspace arg1) {
+    this.workspace = arg1;
+    this.panel = new VitrinePanel(arg0);
+    bindShellWorkspaceContent(panel);
+    installPeerActions(workspace.peerActions());
+  }
+
+  @Override
+  public String getName() {
+    return "Vitrine";
+  }
+
+  @Override
+  public String getDisplayName() {
+    return "É uma Vitrine meu";
+  }
+
+  @Override
+  public String getAuthor() {
+    return "Ja1";
+  }
+
+  @Override
+  public String getVersion() {
+    return "1.0.0";
+  }
+
+  @Override
+  public String getDescription() {
+    return "É uma vitrine. Olha o q tem dentro";
+  }
+
+  @Override
+  public String getIdentifier() {
+    return "pitiupi.vitrine";
+  }
+
+}

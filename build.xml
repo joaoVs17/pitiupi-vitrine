@@ -1,0 +1,20 @@
+<project name="pitiupi.vitrine" default="jar">
+
+    <property name="pitiupi.dir" value="../pitiupi"/>
+
+    <target name="jar">
+        <mkdir dir="build"/>
+        <javac srcdir="src" destdir="build" includeantruntime="false"
+               classpath="${pitiupi.dir}/pitiupi/dist/pitiupi.jar"
+               release="17" encoding="UTF-8"/>
+        <jar destfile="dist/pitiupi.vitrine.jar">
+            <fileset dir="build"/>
+            <metainf dir="src/META-INF"/>
+        </jar>
+    </target>
+
+    <target name="instalar" depends="jar">
+        <copy file="dist/pitiupi.vitrine.jar" todir="${pitiupi.dir}/.pitiupi/plugins"/>
+    </target>
+
+</project>
