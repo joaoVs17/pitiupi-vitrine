@@ -39,6 +39,7 @@ public class VitrinePlugin extends Plugin {
     this.panel = new VitrinePanel(arg0);
     bindShellWorkspaceContent(panel);
     installPeerActions(workspace.peerActions());
+    panel.perguntarVitrines();
   }
 
   @Override

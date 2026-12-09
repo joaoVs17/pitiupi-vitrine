@@ -7,6 +7,7 @@ import pitiupi.application.messaging.TransportMode;
 import pitiupi.plugins.remote.Sha256;
 import pitiupi.presentation.shell.LocalNetworkInfo;
 import pitiupi.vitrine.model.ItemVitrine;
+import pitiupi.vitrine.net.PerguntaVitrineMessage;
 import pitiupi.vitrine.net.VitrineMessage;
 
 import javax.swing.*;
@@ -127,6 +128,12 @@ public class VitrinePanel extends JPanel {
     } catch (IOException e) {
       JOptionPane.showMessageDialog(this, "Não foi possível adicionar o arquivo: " + e.getMessage());
     }
+  }
+
+  public void perguntarVitrines() {
+    PerguntaVitrineMessage pergunta = new PerguntaVitrineMessage(LocalNetworkInfo.bestLocalIpv4());
+    MessageDispatcher.send(connectionManager, pergunta,
+        SendTarget.broadcastAll(), TransportMode.MULTICAST_UDP);
   }
 
   private void enviarVitrine() {
