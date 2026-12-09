@@ -6,7 +6,9 @@ import pitiupi.application.messaging.SendTarget;
 import pitiupi.application.messaging.TransportMode;
 import pitiupi.plugins.remote.Sha256;
 import pitiupi.presentation.shell.LocalNetworkInfo;
+import pitiupi.models.Messages.Message;
 import pitiupi.vitrine.model.ItemVitrine;
+import pitiupi.vitrine.net.VitrineFechadaMessage;
 import pitiupi.vitrine.net.PerguntaVitrineMessage;
 import pitiupi.vitrine.net.VitrineMessage;
 
@@ -137,12 +139,17 @@ public class VitrinePanel extends JPanel {
   }
 
   private void enviarVitrine() {
-    versao++;
-    VitrineMessage mensagem = new VitrineMessage(
-        connectionManager.getUserName(),
-        LocalNetworkInfo.bestLocalIpv4(),
-        versao, 1, 1,
-        new ArrayList<>(Collections.list(meusItens.elements())));
+    Message mensagem;
+    if (meusItens.isEmpty()) {
+      mensagem = new VitrineFechadaMessage(LocalNetworkInfo.bestLocalIpv4());
+    } else {
+      versao++;
+      mensagem = new VitrineMessage(
+          connectionManager.getUserName(),
+          LocalNetworkInfo.bestLocalIpv4(),
+          versao, 1, 1,
+          new ArrayList<>(Collections.list(meusItens.elements())));
+    }
     MessageDispatcher.send(connectionManager, mensagem,
         SendTarget.broadcastAll(), TransportMode.MULTICAST_UDP);
   }
