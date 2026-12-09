@@ -61,7 +61,7 @@ public class VitrinePlugin extends Plugin {
         panel.enviarArquivo(connection, pedido);        
       }
       if (obj instanceof PedacoArquivoMessage pedaco) {
-        panel.receberPedaco();
+        panel.receberPedaco(pedaco);
       }
       return true;
 

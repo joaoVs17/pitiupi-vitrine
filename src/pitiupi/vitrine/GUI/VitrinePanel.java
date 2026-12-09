@@ -26,6 +26,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -179,27 +180,35 @@ public class VitrinePanel extends JPanel {
     seletor.setSelectedFile(new File(item.nome));
     if (seletor.showSaveDialog(this) != JFileChooser.APPROVE_OPTION)
       return;
+    
+    try {
+      Files.write(seletor.getSelectedFile().toPath(), new byte[0]);
+    } catch (IOException e) {
+      msg("Não foi possível salvar em " + seletor.getSelectedFile().toPath() + ": " + e.getMessage());
+      return;
+    }
     downloading.put(item.itemId, seletor.getSelectedFile().toPath());
-    connectionManager.connectPluginTcpAsync(item.donoIp, "pitiupi.vitrine", "pitiupi.vitrine", 
-      new TcpAttemptListener() {
-        public void onConnecting(String arg0) {
-          //Um dia...
-        };
-        public void onSuccess(pitiupi.net.tcp.TcpConnection arg0) {
-          try {
-            arg0.send(new PedidoArquivoMessage(item.itemId).toByteArray());
-          } catch(Exception e) {
-            downloading.remove(item.itemId);
-            msg("Houve um erro baixando o arquivo -> " + item.nome + ": " + e.getMessage());
-          }
-        };
-        public void onFailure(String arg0) {
-          downloading.remove(item.itemId);
-          msg("Não foi possível baixar o arquivo -> " + item.nome + ": " + arg0);
-        };
+    connectionManager.connectPluginTcpAsync(item.donoIp, "pitiupi.vitrine", "pitiupi.vitrine",
+        new TcpAttemptListener() {
+          public void onConnecting(String arg0) {
+            // Um dia...
+          };
 
-      }
-    );
+          public void onSuccess(pitiupi.net.tcp.TcpConnection arg0) {
+            try {
+              arg0.send(new PedidoArquivoMessage(item.itemId).toByteArray());
+            } catch (Exception e) {
+              downloading.remove(item.itemId);
+              msg("Houve um erro baixando o arquivo -> " + item.nome + ": " + e.getMessage());
+            }
+          };
+
+          public void onFailure(String arg0) {
+            downloading.remove(item.itemId);
+            msg("Não foi possível baixar o arquivo -> " + item.nome + ": " + arg0);
+          };
+
+        });
   }
 
   private void msg(String str) {
@@ -249,19 +258,36 @@ public class VitrinePanel extends JPanel {
   // Não sei se devia estar aqui, mas tá mais fácil assim
   public void enviarArquivo(TcpConnection conexao, PedidoArquivoMessage pedido) {
     Path caminho = getCaminho(pedido.getItemId());
-    if (caminho == null) return;
+    if (caminho == null)
+      return;
     try (InputStream entrada = Files.newInputStream(caminho)) {
       byte[] dados;
-      while ((dados = entrada.readNBytes(64 *1024)).length > 0) {
+      while ((dados = entrada.readNBytes(64 * 1024)).length > 0) {
         conexao.send(new PedacoArquivoMessage(pedido.getItemId(), dados, false).toByteArray());
       }
-      conexao.send(new PedacoArquivoMessage(pedido.getItemId(), new byte[0], true).toByteArray()); //Essa é a última parte
-    } catch(Exception e) {
+      conexao.send(new PedacoArquivoMessage(pedido.getItemId(), new byte[0], true).toByteArray()); // Essa é a última
+                                                                                                   // parte
+    } catch (Exception e) {
       e.printStackTrace();
     }
   }
 
-  public void receberPedaco() {
-
+  public void receberPedaco(PedacoArquivoMessage pedaco) {
+    Path destino = downloading.get(pedaco.getItemId());
+    if (destino == null) return;
+    try {
+      Files.write(destino, pedaco.getDados(), StandardOpenOption.APPEND);
+      if (!pedaco.isUltimo()) return;
+      downloading.remove(pedaco.getItemId());
+      if (Sha256.of(destino).equals(pedaco.getItemId())) {
+        SwingUtilities.invokeLater(() -> msg("Download concluído: " + destino.getFileName()));
+      } else {
+        Files.delete(destino);
+        SwingUtilities.invokeLater(() -> msg("Arquivo corrompido, download descartado: " + destino.getFileName()));
+      }
+    } catch (Exception e) {
+      downloading.remove(pedaco.getItemId());
+      SwingUtilities.invokeLater(() -> msg("Erro ao gravar " + destino.getFileName() + ": " + e.getMessage()));
+    }
   }
 }
