@@ -58,7 +58,7 @@ public class VitrinePlugin extends Plugin {
     try (ObjectInputStream entrada = new ObjectInputStream(new ByteArrayInputStream(bytes))) {
       Object obj = entrada.readObject();
       if (obj instanceof PedidoArquivoMessage pedido) {
-        panel.enviarArquivo();        
+        panel.enviarArquivo(connection, pedido);        
       }
       if (obj instanceof PedacoArquivoMessage pedaco) {
         panel.receberPedaco();

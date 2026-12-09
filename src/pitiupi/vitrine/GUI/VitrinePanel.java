@@ -8,8 +8,10 @@ import pitiupi.plugins.remote.Sha256;
 import pitiupi.presentation.shell.LocalNetworkInfo;
 import pitiupi.models.Messages.Message;
 import pitiupi.net.tcp.TcpAttemptListener;
+import pitiupi.net.tcp.TcpConnection;
 import pitiupi.vitrine.model.ItemVitrine;
 import pitiupi.vitrine.net.VitrineFechadaMessage;
+import pitiupi.vitrine.net.PedacoArquivoMessage;
 import pitiupi.vitrine.net.PedidoArquivoMessage;
 import pitiupi.vitrine.net.PerguntaVitrineMessage;
 import pitiupi.vitrine.net.VitrineMessage;
@@ -21,6 +23,7 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -38,7 +41,7 @@ public class VitrinePanel extends JPanel {
   private final JButton botaoAcao = new JButton();
   private final MyItemListModel meusItens = new MyItemListModel(this::onClickExcluir);
   private final GeneralItemListModel itensGerais = new GeneralItemListModel(this::onClickBaixar);
-  private final Map<String, Path> arquivos = new HashMap<>();
+  private final Map<String, Path> arquivos = new ConcurrentHashMap<>();
   private final Map<String, Path> downloading = new ConcurrentHashMap<>();
 
   public VitrinePanel(ConnectionManager connectionManager) {
@@ -244,8 +247,18 @@ public class VitrinePanel extends JPanel {
   }
 
   // Não sei se devia estar aqui, mas tá mais fácil assim
-  public void enviarArquivo() {
-
+  public void enviarArquivo(TcpConnection conexao, PedidoArquivoMessage pedido) {
+    Path caminho = getCaminho(pedido.getItemId());
+    if (caminho == null) return;
+    try (InputStream entrada = Files.newInputStream(caminho)) {
+      byte[] dados;
+      while ((dados = entrada.readNBytes(64 *1024)).length > 0) {
+        conexao.send(new PedacoArquivoMessage(pedido.getItemId(), dados, false).toByteArray());
+      }
+      conexao.send(new PedacoArquivoMessage(pedido.getItemId(), new byte[0], true).toByteArray()); //Essa é a última parte
+    } catch(Exception e) {
+      e.printStackTrace();
+    }
   }
 
   public void receberPedaco() {
