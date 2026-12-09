@@ -1,9 +1,13 @@
 package pitiupi.vitrine.GUI;
 
 import pitiupi.control.ConnectionManager;
+import pitiupi.application.messaging.MessageDispatcher;
+import pitiupi.application.messaging.SendTarget;
+import pitiupi.application.messaging.TransportMode;
 import pitiupi.plugins.remote.Sha256;
 import pitiupi.presentation.shell.LocalNetworkInfo;
 import pitiupi.vitrine.model.ItemVitrine;
+import pitiupi.vitrine.net.VitrineMessage;
 
 import javax.swing.*;
 import javax.swing.filechooser.FileNameExtensionFilter;
@@ -13,12 +17,15 @@ import java.awt.event.MouseEvent;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
 public class VitrinePanel extends JPanel {
 
   private ConnectionManager connectionManager;
+  private int versao;
   private final JList<ItemVitrine> lista = new JList<>();
   private final JPanel painel = new JPanel();
   private final JButton botaoAcao = new JButton();
@@ -116,9 +123,21 @@ public class VitrinePanel extends JPanel {
       arquivos.put(item.itemId, caminho);
       meusItens.adicionarOuAtualizar(item);
       mostrar(meusItens);
+      enviarVitrine();
     } catch (IOException e) {
       JOptionPane.showMessageDialog(this, "Não foi possível adicionar o arquivo: " + e.getMessage());
     }
+  }
+
+  private void enviarVitrine() {
+    versao++;
+    VitrineMessage mensagem = new VitrineMessage(
+        connectionManager.getUserName(),
+        LocalNetworkInfo.bestLocalIpv4(),
+        versao, 1, 1,
+        new ArrayList<>(Collections.list(meusItens.elements())));
+    MessageDispatcher.send(connectionManager, mensagem,
+        SendTarget.broadcastAll(), TransportMode.MULTICAST_UDP);
   }
 
   private void onClickAcao() {
@@ -130,6 +149,7 @@ public class VitrinePanel extends JPanel {
 
   private void onClickExcluir(ItemVitrine item) {
     arquivos.remove(item.itemId);
+    enviarVitrine();
   }
 
   private void onClickBaixar(ItemVitrine item) {
